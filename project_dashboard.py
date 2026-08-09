@@ -24,10 +24,10 @@ def evaluate_project(
 ):
     """Create the cash-flow schedule and calculate NPV, IRR, and payback."""
 
-    years = np.arange(term + 1)
+    years = np.arange(term + 1) 
 
     revenue = np.array(
-        [0]
+        [0] # revenue is 0 in period 0
         + [
             initial_sales * (1 + growth_rate) ** (year - 1)
             for year in range(1, term + 1)
@@ -35,34 +35,36 @@ def evaluate_project(
     )
 
     gross_profit = revenue * gross_margin
-    base_opex = np.array([0] + [annual_opex] * term)
+    base_opex = np.array([0] + [annual_opex] * term) # period 0 has no operating expense
 
     extra_opex = np.array(
         [0]
         + [
             annual_opex * extra_opex_rate
-            if sales > sales_threshold
+            if sales > sales_threshold # if sales exceed threshold, addl opex is charged
             else 0
             for sales in revenue[1:]
         ]
     )
 
-    depreciation = np.array([0] + [capex / term] * term)
+    depreciation = np.array([0] + [capex / term] * term) 
     ebit = gross_profit - base_opex - extra_opex - depreciation
     taxes = ebit * tax_rate
     nopat = ebit - taxes
 
-    capex_cash_flow = np.array([-capex] + [0] * term)
+    capex_cash_flow = np.array([-capex] + [0] * term) # capex charged in period 0
 
-    # Working capital is invested before Year 1 and recovered in the last year.
+    # working capital is invested before period 1 and recovered in the last year.
     change_in_nwc = np.zeros(term + 1)
-    change_in_nwc[0] = -nwc_rate * revenue[1]
+    change_in_nwc[0] = -nwc_rate * revenue[1] # at period 0, the company must invest working capital to support period 1 revenue
 
+    # as revenue grows, the company needs addl working capital
     for year in range(1, term):
         change_in_nwc[year] = -nwc_rate * (
             revenue[year + 1] - revenue[year]
         )
 
+    # at end of project, all working capital is recovered
     change_in_nwc[term] = nwc_rate * revenue[term]
 
     free_cash_flow = (
@@ -75,7 +77,7 @@ def evaluate_project(
 
     payback_period = None
     for year in range(1, term + 1):
-        if cumulative_fcf[year] >= 0:
+        if cumulative_fcf[year] >= 0: # finds when the cumulative FCF becomes positive
             unrecovered_amount = abs(cumulative_fcf[year - 1])
             payback_period = (
                 year - 1
